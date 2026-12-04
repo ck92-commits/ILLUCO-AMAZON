@@ -75,10 +75,14 @@ for r in rows:
         if not t[f'{col}{r}'].value:
             add('ERROR', r, col, 'required value missing')
     if act.startswith('Create'):
-        req = ['G', 'I', 'AD', 'AE', 'EZ', 'FX'] + ([] if lvl == 'Parent' else ['J', 'K'])
+        # a GTIN Exempt child carries no Product Id (brand exemption, 12/4); every other child needs type + value
+        exempt = str(t[f'J{r}'].value) == 'GTIN Exempt'
+        req = ['G', 'I', 'AD', 'AE', 'EZ', 'FX'] + ([] if lvl == 'Parent' else (['J'] if exempt else ['J', 'K']))
         for col in req:
             if not t[f'{col}{r}'].value:
                 add('ERROR', r, col, 'required for Create rows')
+        if exempt and t[f'K{r}'].value:
+            add('ERROR', r, 'K', 'GTIN Exempt rows carry no Product Id')
     if 'NUMBER_OF_ITEMS' in str(t[f'F{r}'].value or ''):
         add('ERROR', r, 'F', 'one pack size per family (owner, 11/23): the theme must not vary Number of Items')
     if lvl == 'Child':
